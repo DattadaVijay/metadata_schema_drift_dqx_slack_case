@@ -1,0 +1,33 @@
+bundle:
+  name: kpmg_case
+  uuid: 0c6e3869-dfd9-4357-81b7-707e0fd895a9
+
+include:
+  - resources/*.yml
+
+variables:
+  catalog:
+    description: The catalog to use
+  schema:
+    description: The schema to use
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      host: https://dbc-e3761da8-7d95.cloud.databricks.com
+    variables:
+      catalog: kpmg_demo
+      schema: default
+  prod:
+    mode: production
+    workspace:
+      host: https://dbc-e3761da8-7d95.cloud.databricks.com
+      root_path: /Workspace/Users/dattada.vijay@gmail.com/.bundle/${bundle.name}/${bundle.target}
+    variables:
+      catalog: kpmg_demo
+      schema: default
+    permissions:
+      - user_name: dattada.vijay@gmail.com
+        level: CAN_MANAGE

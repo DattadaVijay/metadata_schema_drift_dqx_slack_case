@@ -1,0 +1,77 @@
+resources:
+  jobs:
+    sample_job:
+      name: kpmg_assignment_job
+
+      email_notifications:
+        on_failure:
+         - dattada.vijay@gmail.com
+
+      parameters:
+        - name: catalog
+          default: ${var.catalog}
+        - name: schema
+          default: ${var.schema}
+
+      tasks:
+        - task_key: setup_config_table
+          sql_task:
+            warehouse_id: ece081f3bd7cb8a7
+            file:
+              path: ../src/setup_config_table.sql
+
+        - task_key: get_config_tables
+          depends_on:
+            - task_key: setup_config_table
+          notebook_task:
+            notebook_path: ../src/get_config_tables.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+
+        - task_key: load_tables
+          depends_on:
+            - task_key: get_config_tables
+          for_each_task:
+            inputs: "{{tasks.get_config_tables.values.tables_to_load}}"
+            concurrency: 3
+            task:
+              task_key: loading_table_on_yes
+              notebook_task:
+                notebook_path: ../src/load_table.py
+                base_parameters:
+                  table_name: "{{input}}"
+                  catalog: "{{job.parameters.catalog}}"
+                  schema: "{{job.parameters.schema}}"
+                  contract_path: "/Workspace/Users/dattada.vijay@gmail.com/.bundle/kpmg_case/dev/files/fixtures/datacontract.yml"
+              max_retries: 2
+
+        - task_key: generate_rules_from_contract
+          depends_on:
+            - task_key: get_config_tables
+          notebook_task:
+            notebook_path: ../src/generate_checks.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+              contract_path: "/Workspace/Users/dattada.vijay@gmail.com/.bundle/kpmg_case/dev/files/fixtures/datacontract.yml"
+
+        - task_key: run_silver_pipeline
+          depends_on:
+            - task_key: load_tables
+            - task_key: generate_rules_from_contract
+          notebook_task:
+            notebook_path: ../src/silver_pipeline.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+
+        - task_key: check_quarantine_alert
+          depends_on:
+            - task_key: run_silver_pipeline
+          notebook_task:
+            notebook_path: ../src/check_quarantine_alert.py
+            base_parameters:
+              catalog: "{{job.parameters.catalog}}"
+              schema: "{{job.parameters.schema}}"
+              slack_webhook_url: "<SET_VIA_DATABRICKS_SECRET_OR_LOCAL_ENV>"

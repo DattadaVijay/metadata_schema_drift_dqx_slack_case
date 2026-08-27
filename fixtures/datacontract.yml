@@ -1,0 +1,41 @@
+apiVersion: v3.0.1
+kind: DataContract
+id: source_customer_contract
+version: 1.0.0
+status: active
+name: source_customer
+
+schema:
+  - name: source_customer
+    physicalName: source_customer
+    properties:
+      - name: id
+        physicalType: INT
+        required: true
+        unique: true
+      - name: name
+        physicalType: STRING
+        required: true
+      - name: email
+        physicalType: STRING
+        required: true
+      - name: city
+        physicalType: STRING
+        required: false
+        
+  - name: source_orders
+    physicalName: source_orders
+    properties:
+      - name: id
+        physicalType: INT
+        required: true
+        unique: true
+      - name: customer_id
+        physicalType: INT
+        required: true
+      - name: amount
+        physicalType: DECIMAL(10,2)
+        required: true
+      - name: order_date
+        physicalType: DATE
+        required: false
